@@ -2,7 +2,7 @@ use base64::Engine;
 use p256::ecdsa::Signature;
 use p256::ecdsa::SigningKey;
 use p256::ecdsa::signature::Signer as _;
-use rand_core::OsRng;
+use p256::elliptic_curve::Generate as _;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -213,11 +213,11 @@ impl JwtTokenProvider {
         let issuer = issuer.into();
 
         // Generate P-256 signing key (private key)
-        let signing_key = SigningKey::random(&mut OsRng);
+        let signing_key = SigningKey::try_generate().map_err(|_| AuthError::FailedToGenerateKey)?;
 
         // Public key and x/y extraction (uncompressed SEC1 point)
         let verify_key = signing_key.verifying_key();
-        let encoded = verify_key.to_encoded_point(false);
+        let encoded = verify_key.to_sec1_point(false);
         let public_key_bytes = encoded.as_bytes();
 
         // Generate a random key ID
